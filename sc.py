@@ -43,7 +43,7 @@ load_dotenv()
 # ══════════════════════════════════════════════════════════════════════
 
 SEARCH_CITY          = os.getenv("SEARCH_CITY",     "Mumbai")
-SEARCH_CATEGORY      = os.getenv("SEARCH_CATEGORY", "gym")
+SEARCH_CATEGORY      = os.getenv("SEARCH_CATEGORY", "restaurant")
 MAX_RESULTS          = int(os.getenv("MAX_RESULTS",  "40"))
 
 HEADLESS             = os.getenv("HEADLESS", "false").lower() == "true"
@@ -697,40 +697,36 @@ def build_wa_message(lead: dict) -> str:
     pain    = cfg["pain_no_web"] if qual == "High" else cfg["pain_bad_web"]
     value   = cfg["value_prop"]
 
-    features_block = "\n".join(f"        {f}" for f in cfg["features"])
-    admin_block    = "\n".join(f"        {a}" for a in cfg["admin_panel"])
+    features_block = "\n".join(f"  {f}" for f in cfg["features"])
+    admin_block    = "\n".join(f"  {a}" for a in cfg["admin_panel"])
 
     msg = textwrap.dedent(f"""
-        Hello! I'm *{MY_NAME}*, a web developer specialising in {label} websites.
+        Hi there! 👋 I'm *{MY_NAME}*, a web developer specialising in {label} websites.
 
-        I came across *{name}* in {SEARCH_CITY} and noticed that {pain}.
+        I was searching for {label}s in {SEARCH_CITY} and came across *{name}*. I noticed that {pain}.
 
         {value}
 
-        ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        {emoji} *What your {label} website will include:*
+        ✨ *What your new {label} website will include:*
 {features_block}
 
-        ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        *Admin Panel — you control everything:*
+        🛠️ *Admin Panel (You have full control):*
 {admin_block}
 
-        ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        *See what a great {label} website looks like:*
-        *{ref['name']}* → {ref['url']}
-         Why it works: {ref['why']}
+        🌐 *See what a great {label} website looks like:*
+        👉 *{ref['name']}*: {ref['url']}
+        💡 _Why it works:_ {ref['why']}
 
-        ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        *My Portfolio & Previous Work:*
+        🏆 *My Portfolio & Previous Work:*
         {MY_PORTFOLIO}
 
-        ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-        *Affordable pricing. Fast delivery. Ongoing support.*
+        🚀 *Affordable pricing | Fast delivery | Ongoing support*
 
-        Interested in a *FREE consultation*?
-        Just reply *YES* and I'll get in touch today!
+        Interested in a *FREE consultation*? 
+        Just reply *YES* and I'll get in touch today! 😊
 
-        — *{MY_NAME}*
+        Best regards,
+        *{MY_NAME}*
     """).strip()
     return msg
 
@@ -759,6 +755,9 @@ def _normalise_phone(raw: str) -> str:
         return re.sub(r'\s', '', phone)
     # 0 + 10-digit Indian mobile  e.g. 09167860528
     if re.match(r'^0[6-9]\d{9}$', phone):
+        return "+91" + phone[1:]
+    # Landlines or 11-digit numbers starting with 0  e.g. 02266787970
+    if re.match(r'^0\d{10}$', phone):
         return "+91" + phone[1:]
     # Pure 10-digit Indian mobile
     if re.match(r'^[6-9]\d{9}$', phone):
@@ -896,7 +895,7 @@ def wa_teardown(p):
     _WA_PAGE    = None
 
 
-def _send_one_message(phone: str, message: str) -> bool:
+def _send_one_message(phone: str, message: str) -> str:
     """
     Send a single WhatsApp message via the persistent browser session.
 
@@ -909,7 +908,7 @@ def _send_one_message(phone: str, message: str) -> bool:
     clean = phone.lstrip("+")
     url   = f"https://web.whatsapp.com/send?phone={clean}&text&app_absent=0"
 
-    def _try_send() -> bool:
+    def _try_send() -> str:
         """One attempt: navigate, find input, type, send."""
         try:
             _WA_PAGE.goto(url, wait_until="domcontentloaded", timeout=25000)
@@ -929,10 +928,15 @@ def _send_one_message(phone: str, message: str) -> bool:
                 continue
 
         if not input_box:
-            return False
+            return "FAILED"
 
         # Type message line by line
-        input_box.click()
+        try:
+            input_box.click(timeout=3000)
+        except Exception:
+            # If the click is intercepted, it almost always means an "Invalid Number" popup appeared.
+            return "INVALID_NUMBER"
+
         time.sleep(0.5)
         lines = message.split("\n")
         for i, line in enumerate(lines):
@@ -947,20 +951,21 @@ def _send_one_message(phone: str, message: str) -> bool:
             try:
                 btn = _WA_PAGE.wait_for_selector(sel, timeout=5000, state="visible")
                 if btn:
-                    btn.click()
+                    btn.click(timeout=3000)
                     time.sleep(WA_DELAY)
-                    return True
-            except PWTimeout:
+                    return "SUCCESS"
+            except Exception:
                 continue
 
         # Fallback: press Enter
         _WA_PAGE.keyboard.press("Enter")
         time.sleep(WA_DELAY)
-        return True
+        return "SUCCESS"
 
     # First attempt
-    if _try_send():
-        return True
+    res = _try_send()
+    if res in ("SUCCESS", "INVALID_NUMBER"):
+        return res
 
     # Retry once after a short wait (handles transient WA Web errors)
     print(f"       🔄  Retrying WhatsApp send for {phone} …")
@@ -986,10 +991,12 @@ def send_whatsapp(lead: dict) -> dict:
 
     try:
         ok = _send_one_message(phone, message)
-        if ok:
+        if ok == "SUCCESS":
             return {"sent": True, "phone": phone, "mode": "auto-session"}
+        elif ok == "INVALID_NUMBER":
+            return {"sent": False, "reason": "Number is invalid on WhatsApp (overlay blocked input)"}
         else:
-            return {"sent": False, "reason": "Input box not found after retry"}
+            return {"sent": False, "reason": "Input box not found after retry (network/layout error)"}
     except Exception as e:
         return {"sent": False, "reason": str(e)}
 

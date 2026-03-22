@@ -1,0 +1,24 @@
+2026/03/22-22:57:22.777 5144 Reusing MANIFEST E:\Python\Freelancing\leads_output\wa_session\Default\Local Storage\leveldb/MANIFEST-000001
+2026/03/22-22:57:22.794 5144 Recovering log #14
+2026/03/22-22:57:22.799 5144 Reusing old log E:\Python\Freelancing\leads_output\wa_session\Default\Local Storage\leveldb/000014.log 
+2026/03/22-23:04:24.335 234c Level-0 table #19: started
+2026/03/22-23:04:24.348 234c Level-0 table #19: 15418 bytes OK
+2026/03/22-23:04:24.358 234c Delete type=0 #14
+2026/03/22-23:12:24.335 234c Level-0 table #21: started
+2026/03/22-23:12:24.351 234c Level-0 table #21: 16119 bytes OK
+2026/03/22-23:12:24.360 234c Delete type=0 #18
+2026/03/22-23:23:24.331 234c Level-0 table #23: started
+2026/03/22-23:23:24.342 234c Level-0 table #23: 16253 bytes OK
+2026/03/22-23:23:24.353 234c Delete type=0 #20
+2026/03/22-23:31:24.337 234c Level-0 table #25: started
+2026/03/22-23:31:24.349 234c Level-0 table #25: 15614 bytes OK
+2026/03/22-23:31:24.360 234c Delete type=0 #22
+2026/03/22-23:31:24.361 234c Compacting 4@0 + 1@1 files
+2026/03/22-23:31:24.382 234c Generated table #26@0: 328 keys, 20773 bytes
+2026/03/22-23:31:24.382 234c Compacted 4@0 + 1@1 files => 20773 bytes
+2026/03/22-23:31:24.390 234c compacted to: files[ 0 1 1 0 0 0 0 ]
+2026/03/22-23:31:24.392 234c Delete type=2 #16
+2026/03/22-23:31:24.392 234c Delete type=2 #19
+2026/03/22-23:31:24.392 234c Delete type=2 #21
+2026/03/22-23:31:24.393 234c Delete type=2 #23
+2026/03/22-23:31:24.393 234c Delete type=2 #25
